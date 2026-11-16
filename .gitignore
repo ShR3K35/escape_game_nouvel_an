@@ -3,6 +3,7 @@ data/
 hls/
 media/videos/*
 !media/videos/.gitkeep
+!media/videos/01_introduction.mp4
 __pycache__/
 .pytest_cache/
 .venv/
