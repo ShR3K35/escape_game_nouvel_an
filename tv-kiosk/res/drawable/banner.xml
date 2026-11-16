@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bannière Android TV 320x180 : nuit bleue, feu d'artifice doré, « 2027 ». -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#0B1026" android:pathData="M0,0h320v180h-320z" />
+    <path android:strokeColor="#F2C14E" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M160,70 L160,22 M160,70 L194,36 M160,70 L208,70 M160,70 L126,36 M160,70 L112,70 M160,70 L194,104 M160,70 L126,104 M160,70 L160,118" />
+    <path android:fillColor="#FFFFFF" android:pathData="M60,30a4,4 0 1,0 8,0a4,4 0 1,0 -8,0 M250,48a3,3 0 1,0 6,0a3,3 0 1,0 -6,0 M84,120a3,3 0 1,0 6,0a3,3 0 1,0 -6,0 M236,128a4,4 0 1,0 8,0a4,4 0 1,0 -8,0" />
+    <path android:fillColor="#0B1026" android:pathData="M148,58h24v24h-24z" />
+    <path android:fillColor="#F2C14E" android:pathData="M100,140h120v6h-120z" />
+</vector>

@@ -1,0 +1,32 @@
+# Production Raspberry Pi : http://192.168.1.5:8082/tv-nouvelan et /admin-nouvelan
+# Tourne à côté de l'escape de Noël (port 80), sans rien partager avec lui.
+name: nouvelan2027
+
+services:
+  app:
+    image: nouvelan2027:latest
+    # Réseau de l'hôte obligatoire : la Freebox envoie le direct en RTP/UDP vers le port
+    # négocié en RTSP, que le NAT de Docker ne laisse pas entrer.
+    network_mode: host
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      APP_ENV: production
+      HTTP_PORT: ${HTTP_PORT:-8082}
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    volumes:
+      - ./data:/data
+      - ./media:/media:ro
+      # Pages TV/admin montées depuis le Pi : une retouche = ./scripts/deploy-pi.sh --no-image
+      - ./static:/app/static:ro
+      # Code Python monté aussi : seule une nouvelle dépendance (requirements.txt) exige de renvoyer l'image.
+      - ./app:/app/app:ro
+    # Segments HLS du direct en RAM : pas d'usure de la carte SD.
+    tmpfs:
+      - /hls:size=64m,uid=1000,gid=1000,mode=0755
+    restart: unless-stopped
+    stop_grace_period: 10s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

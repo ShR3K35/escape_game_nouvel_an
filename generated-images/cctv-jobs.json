@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "jobs": [
+    {"id": "cam-eiffel", "out": "generated-images/cctv-tour-eiffel.png", "size": "1536x1024",
+     "prompt": "Security camera CCTV footage still of the Eiffel Tower in Paris at night on New Year's Eve, high-angle wide shot from a surveillance camera mounted on a nearby rooftop, slight fisheye distortion, desaturated greenish-grey low-light video look, sensor noise and grain, slight motion blur on small crowds on the Champ de Mars, realistic, no text, no timestamp, no overlay, no logo"},
+    {"id": "cam-arc", "out": "generated-images/cctv-arc-de-triomphe.png", "size": "1536x1024",
+     "prompt": "Security camera CCTV footage still of the Arc de Triomphe and the Place Charles-de-Gaulle roundabout in Paris at night, elevated surveillance camera angle looking down at car light trails, wide-angle lens distortion, low-light video noise, muted cold colors, realistic, no text, no timestamp, no overlay, no logo"},
+    {"id": "cam-notre-dame", "out": "generated-images/cctv-notre-dame.png", "size": "1536x1024",
+     "prompt": "Security camera CCTV footage still of Notre-Dame de Paris cathedral facade and its forecourt at night, surveillance camera mounted high on a lamp post, slightly tilted framing, grainy infrared-like monochrome blue-grey video look, a few pedestrians blurred, realistic, no text, no timestamp, no overlay, no logo"},
+    {"id": "cam-louvre", "out": "generated-images/cctv-louvre.png", "size": "1536x1024",
+     "prompt": "Security camera CCTV footage still of the Louvre glass pyramid courtyard in Paris at night, overhead surveillance camera view from the palace roof, fisheye wide angle, sodium-light orange cast with digital noise and compression artifacts, a security guard walking, realistic, no text, no timestamp, no overlay, no logo"}
+  ]
+}

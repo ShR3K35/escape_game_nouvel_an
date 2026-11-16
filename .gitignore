@@ -1,0 +1,15 @@
+.env
+data/
+hls/
+media/videos/*
+!media/videos/.gitkeep
+__pycache__/
+.pytest_cache/
+.venv/
+tv-kiosk/build/
+.tts/
+export/
+*.apk
+*.keystore
+*.jks
+media/audio/*.wav

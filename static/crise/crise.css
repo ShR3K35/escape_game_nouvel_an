@@ -1,0 +1,118 @@
+/* Salle de crise du Nouvel An : l'image de fond + 11 écrans animés posés sur les écrans de l'image.
+   Toutes les tailles sont en cqw (% de la largeur de l'image) : rendu identique en 720p, 1080p ou 4K. */
+
+#crise { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; }
+#crise.hidden { display: none; }
+.room { position: relative; width: min(100vw, calc(100vh * 1672 / 941)); aspect-ratio: 1672 / 941;
+        background: url("/nouvelan-static/crise/salle-de-crise.jpg") center / 100% 100% no-repeat;
+        container-type: inline-size; overflow: hidden; font-family: "DejaVu Sans Mono", "Roboto Mono", monospace; }
+
+.screen { position: absolute; overflow: hidden; background: #02040a; color: #e6f1ff;
+          box-shadow: 0 0 1.2cqw rgba(80, 140, 255, .18); }
+/* Pas de reflet/vignettage en surcouche : 11 couches semi-transparentes de plus saturaient la puce graphique de la Mi Box. */
+
+/* --------------------------------------------------------------- TV1-4 : caméras */
+.cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.12); }
+/* Images fixes (le panoramique coûtait la moitié de la cadence sur la Mi Box) : la vie vient de l'horodatage,
+   du REC qui clignote et des parasites ci-dessous. */
+.cam .flicker { position: absolute; inset: 0; z-index: 3; background: #fff; opacity: 0; animation: flick 7s steps(1) infinite; }
+.cam:nth-child(2) .flicker { animation-delay: -2.5s; } .cam:nth-child(3) .flicker { animation-delay: -4.1s; }
+.cam:nth-child(4) .flicker { animation-delay: -5.7s; }
+@keyframes flick { 0%, 96% { opacity: 0; } 97% { opacity: .12; } 98% { opacity: 0; } 99% { opacity: .08; } }
+/* Texte dessiné en double taille puis réduit : la WebView Android impose une police minimale (~8 px). */
+.cam .osd { position: absolute; z-index: 4; left: 4%; width: 184%; transform: scale(.5); transform-origin: 0 0; font-size: .72cqw; white-space: nowrap; overflow: hidden; color: #f4f4f4;
+            text-shadow: 0 0 .2cqw #000, 0 0 .2cqw #000; letter-spacing: 0; }
+.cam .osd.top { top: 4%; display: flex; justify-content: space-between; }
+.cam .osd.bottom { bottom: 4%; transform-origin: 0 100%; }
+.rec { color: #ff3b3b; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* --------------------------------------------------------------- TV5 : compte à rebours */
+.countdown { background: radial-gradient(ellipse at center, #2a0306 0%, #0a0102 75%); display: flex; flex-direction: column;
+             align-items: center; justify-content: center; text-align: center; }
+.countdown .title { white-space: nowrap; font: 700 .85cqw/1.2 "DejaVu Sans", "Roboto", sans-serif; color: #ff4d4d; letter-spacing: .08cqw;
+                    text-shadow: 0 0 .8cqw rgba(255,40,40,.8); }
+.countdown .digits { font: 700 4.1cqw/1 "DejaVu Sans Mono", "Roboto Mono", monospace; color: #ff2020; margin: .7cqw 0 .5cqw;
+                     text-shadow: 0 0 1.2cqw rgba(255,0,0,.9), 0 0 2.5cqw rgba(255,0,0,.5); letter-spacing: .1cqw; }
+.countdown .sub { font-size: .55cqw; color: #ff8a8a; letter-spacing: .25cqw; opacity: .85; }
+.countdown .bar { width: 80%; height: .35cqw; background: rgba(255,60,60,.15); margin-top: .9cqw; }
+.countdown .bar i { display: block; height: 100%; background: #ff2a2a; box-shadow: 0 0 .6cqw #ff2a2a; transform-origin: 0 50%;
+                    transform: scaleX(0); transition: transform 1s linear; }
+.countdown.zero .digits { animation: blink .5s steps(1) infinite; }
+.countdown.urgent .title { animation: blink 1s steps(1) infinite; }
+
+/* --------------------------------------------------------------- TV6 : missions */
+.missions { background: linear-gradient(180deg, #03102b 0%, #020814 100%); padding: .8cqw 1.1cqw; box-sizing: border-box;
+            font-family: "DejaVu Sans", "Roboto", sans-serif; }
+.missions .head { display: flex; justify-content: space-between; align-items: baseline; font-size: .6cqw; letter-spacing: .2cqw;
+                  color: #7fb2ff; border-bottom: .08cqw solid rgba(127,178,255,.35); padding-bottom: .35cqw; margin-bottom: .45cqw; }
+.missions .head b { font-size: .85cqw; color: #fff; letter-spacing: .05cqw; }
+.mission { display: flex; align-items: center; gap: .7cqw; padding: .26cqw .6cqw; margin-bottom: .26cqw; font-size: .82cqw;
+           border: .08cqw solid rgba(255,80,80,.45); background: rgba(255,40,40,.07); color: #ffb3b3; }
+.mission .icon { width: 1.25cqw; height: 1.25cqw; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                 font-size: .7cqw; font-weight: 700; flex: none; background: rgba(255,60,60,.25); color: #ff6b6b; }
+.mission .text { white-space: nowrap; }
+.mission .state { white-space: nowrap; margin-left: auto; font-size: .48cqw; letter-spacing: .15cqw; animation: blink 1.4s steps(1) infinite; }
+.mission.done { border-color: rgba(60,230,140,.6); background: rgba(40,220,120,.1); color: #c9ffe0; }
+.mission.done .icon { background: #19c56a; color: #02140a; }
+.mission.done .state { animation: none; color: #3ee68c; }
+.mission.just { animation: flashok 1.2s ease-out 3; }
+@keyframes flashok { 0% { background: rgba(60,255,150,.55); } 100% { background: rgba(40,220,120,.1); } }
+
+/* --------------------------------------------------------------- TV7-8 : cartes */
+.map { background: radial-gradient(ellipse at center, #041a1d 0%, #010607 80%); }
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map .label { position: absolute; z-index: 4; top: 5%; left: 2.5%; white-space: nowrap; font: 700 .5cqw "DejaVu Sans", sans-serif; letter-spacing: .12cqw; color: #5ff2ff;
+              text-shadow: 0 0 .4cqw rgba(95,242,255,.7); }
+.map .label .warn { color: #ff4d4d; text-shadow: 0 0 .4cqw rgba(255,60,60,.8); animation: blink 1.2s steps(1) infinite; }
+.map .grid { stroke: rgba(95,242,255,.07); stroke-width: .6; }
+.map .land { fill: rgba(40,170,180,.16); stroke: rgba(95,242,255,.55); stroke-width: .5; }
+.map .fr { fill: rgba(255,40,40,.35); stroke: #ff4d4d; stroke-width: .8; }
+.map .arc { fill: none; stroke: rgba(255,60,60,.35); stroke-width: 1; stroke-dasharray: 3 4; }
+.map .origin { fill: #ff8080; opacity: .8; }
+/* Points animés en HTML, uniquement par transform/opacity : la puce graphique les anime seule.
+   (Les filtres SVG et le SMIL faisaient tomber la Mi Box à 7 images/s.) */
+.map .fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.mover { position: absolute; left: 0; top: 0; width: 1%; height: 1%; will-change: transform, opacity; }
+.mover i { position: absolute; left: -.17cqw; top: -.17cqw; width: .34cqw; height: .34cqw; border-radius: 50%;
+           background: #ff3030; box-shadow: 0 0 .3cqw .05cqw rgba(255,40,40,.9); }
+.pin { position: absolute; width: 0; height: 0; }
+.pin .dot, .pin .ring { position: absolute; border-radius: 50%; }
+.pin .dot { left: -.2cqw; top: -.2cqw; width: .4cqw; height: .4cqw; background: #ff2a2a; box-shadow: 0 0 .35cqw .08cqw rgba(255,40,40,.9); }
+.pin.big .dot { left: -.28cqw; top: -.28cqw; width: .56cqw; height: .56cqw; }
+.pin .ring { left: -.45cqw; top: -.45cqw; width: .9cqw; height: .9cqw; border: .1cqw solid #ff2a2a; box-sizing: border-box;
+             animation: ping 2s ease-out infinite; will-change: transform, opacity; }
+.world .pin .ring { animation-duration: 1.6s; }
+.pin.new .ring { animation-duration: .8s; }
+@keyframes ping { from { transform: scale(.4); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+
+.france .country { fill: rgba(30,60,140,.25); stroke: #7fb2ff; stroke-width: 1.2; }
+.france .neighbours { fill: rgba(127,178,255,.05); stroke: rgba(127,178,255,.25); stroke-width: .6; }
+.france .side { position: absolute; z-index: 4; right: 3%; top: 20%; width: 40%; font-family: "DejaVu Sans", sans-serif; color: #cfe0ff; }
+.france .count { font: 700 2.2cqw/1 "DejaVu Sans Mono", monospace; color: #ff3030; text-shadow: 0 0 .8cqw rgba(255,0,0,.7); }
+.france .count small { font-size: 1cqw; color: #ff8a8a; }
+.france .caption { font-size: .55cqw; letter-spacing: .15cqw; color: #7fb2ff; margin: .2cqw 0 .7cqw; }
+.france .feed { font: .52cqw/1.5 "DejaVu Sans Mono", monospace; color: #ffb3b3; }
+.france .feed div:first-child { color: #fff; animation: blink 1s steps(1) 4; }
+
+/* --------------------------------------------------------------- TV9-11 : horloges */
+.clock { background: linear-gradient(180deg, #071226 0%, #02060f 100%); display: flex; flex-direction: column;
+         align-items: center; justify-content: center; font-family: "DejaVu Sans", sans-serif; }
+.clock .city { font-size: .8cqw; letter-spacing: .3cqw; color: #7fb2ff; }
+.clock .time { font: 700 2.5cqw/1.1 "DejaVu Sans Mono", monospace; color: #fff; text-shadow: 0 0 .7cqw rgba(127,178,255,.6); margin: .25cqw 0; }
+.clock .date { font-size: .55cqw; letter-spacing: .12cqw; color: #8da3c8; }
+.clock .ny { color: #ffd166; }
+
+/* --------------------------------------------------------------- bandeau défilant (chaîne d'info) */
+.ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 11.2%; z-index: 10; display: flex; align-items: stretch;
+          background: linear-gradient(180deg, #10131c 0%, #05070c 100%); border-top: .35cqw solid #e0141e;
+          box-shadow: 0 -.4cqw 1.2cqw rgba(0,0,0,.6); font-family: "DejaVu Sans", "Roboto", sans-serif; }
+.ticker .flag { flex: none; display: flex; align-items: center; gap: 1cqw; padding: 0 2cqw; background: #e0141e; color: #fff;
+                font: 800 2.9cqw/1 "DejaVu Sans", "Roboto", sans-serif; letter-spacing: .05cqw;
+                clip-path: polygon(0 0, 100% 0, calc(100% - 1.8cqw) 100%, 0 100%); padding-right: 3.6cqw; }
+.ticker .flag i { width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: #fff; animation: blink 1s steps(1) infinite; }
+.ticker .view { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; }
+.ticker .track { display: flex; white-space: nowrap; will-change: transform; backface-visibility: hidden; }
+.ticker .msg { display: inline-flex; align-items: center; font-size: 3.2cqw; color: #f2f4f8; padding-right: 5cqw; }
+.ticker .msg b { color: #ffcc33; font-weight: 800; letter-spacing: .1cqw; margin-right: 2cqw; text-transform: uppercase; }
+.ticker .msg::after { content: "◆"; color: #e0141e; font-size: 2cqw; margin-left: 5cqw; }

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Nouvel An</title>
+<link rel="stylesheet" href="/nouvelan-static/crise/crise.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  video { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; background: #000; }
+  .hidden { display: none !important; }
+  #subs { position: fixed; left: 0; right: 0; bottom: 7vh; text-align: center; padding: 0 8vw; pointer-events: none; }
+  #subs span { display: inline-block; max-width: 84vw; padding: .5vh 1.6vh; background: rgba(0,0,0,.72); color: #fff;
+               font: 600 4.4vh/1.35 "Roboto", "DejaVu Sans", system-ui, sans-serif; border-radius: .6vh; }
+  #subs span:empty { display: none; }
+  .card { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center;
+          justify-content: center; font-family: "Roboto", "DejaVu Sans", system-ui, sans-serif; color: #fff; text-align: center; }
+  #pre img { width: 100vw; height: 100vh; object-fit: contain; animation: fadein 1.2s ease-out both; }
+  #post { animation: fadein .8s ease-out both; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  #post .kicker { font-size: 2.6vh; letter-spacing: .06em; color: #a3a3a3; }
+  #post .kicker.small { font-size: 2.4vh; }
+  #post .logo { margin: 4vh 0 3.5vh; padding: 0 4vh; background: #2a2a2a; border-radius: 4vh; }
+  #post .logo img { display: block; height: 22vh; }
+  #post .motto { font-weight: 700; font-size: 6vh; letter-spacing: .02em; }
+  #post hr { width: 52vh; border: 0; border-top: 2px solid #444; margin: 5vh 0 6vh; }
+  #post .cd { font-weight: 700; font-size: 9vh; color: #ff4040; margin: 3.5vh 0; font-variant-numeric: tabular-nums; }
+  #notice { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            color: #666; font: 500 2vw system-ui, sans-serif; letter-spacing: .05em; text-align: center; }
+  #sound { position: fixed; bottom: 4vh; left: 50%; transform: translateX(-50%); cursor: pointer;
+           background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.3);
+           font: 600 1.6vw system-ui, sans-serif; padding: 1vh 2vw; border-radius: 99px; }
+</style>
+</head>
+<body>
+<video id="live" playsinline autoplay></video>
+<video id="intro" class="hidden" playsinline preload="auto"></video>
+<div id="subs" class="hidden"><span></span></div>
+<!-- Avant la vidéo : logo Anonymous (5 s). Après : carte NFP + compte à rebours (5 s), puis salle de crise. -->
+<div id="pre" class="card hidden"><img src="/nouvelan-static/intro/anonymous.jpg" alt=""></div>
+<div id="post" class="card hidden">
+  <div class="kicker">PROTOCOLE RÉVOLUTION DU NOUVEL AN</div>
+  <div class="logo"><img src="/nouvelan-static/intro/nfp.png" alt="Nouveau Front Populaire"></div>
+  <div class="motto">NOUS SOMMES LÉGION</div>
+  <hr>
+  <div class="kicker">ACTIVATION DU PROTOCOLE DANS</div>
+  <div id="post-cd" class="cd">--:--:--</div>
+  <div class="kicker small">31 DÉCEMBRE — MINUIT</div>
+</div>
+<div id="crise" class="hidden"></div>
+<div id="notice"></div>
+<button id="sound" class="hidden" type="button">🔊 Activer le son</button>
+<script src="/nouvelan-static/vendor/hls.min.js"></script>
+<script src="/nouvelan-static/crise/geo.js"></script>
+<script src="/nouvelan-static/crise/crise.js"></script>
+<script src="/nouvelan-static/tv.js"></script>
+</body>
+</html>
