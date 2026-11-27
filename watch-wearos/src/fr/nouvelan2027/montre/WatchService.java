@@ -60,6 +60,7 @@ public class WatchService extends Service implements SensorEventListener {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private JSONObject snap;
+    private volatile double clockOffset;          // heure du Pi - heure de la montre (s)
     volatile boolean connected;
     String state = null;
     boolean onWrist;
@@ -67,6 +68,7 @@ public class WatchService extends Service implements SensorEventListener {
     private int goodReadings;
     private long lastPulseAt;
     private boolean hrmRunning;
+    private long hrmStartedAt;
     private Integer battery;
 
     private SensorManager sensors;
@@ -127,7 +129,7 @@ public class WatchService extends Service implements SensorEventListener {
         MiniWebSocket w = ws;
         if (w != null) w.close();
         stopRing();
-        stopMorse();
+        stopVibration();
         stopHrm();
         if (wifiCallback != null) ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(wifiCallback);
         if (offBodySensor != null) sensors.unregisterListener(this, offBodySensor);
@@ -246,7 +248,6 @@ public class WatchService extends Service implements SensorEventListener {
         } catch (Exception e) {
             log("sonnerie : " + e);
         }
-        vibrateRing();
     }
 
     private void vibrateRing() { play(RING_TIMINGS); }
@@ -278,6 +279,7 @@ public class WatchService extends Service implements SensorEventListener {
         if (offBodySensor != null) sensors.registerListener(this, offBodySensor, SensorManager.SENSOR_DELAY_NORMAL);
         if (heartSensor != null) sensors.registerListener(this, heartSensor, SensorManager.SENSOR_DELAY_NORMAL);
         hrmRunning = true;
+        hrmStartedAt = System.currentTimeMillis();
         log("capteurs démarrés");
     }
 
@@ -328,6 +330,14 @@ public class WatchService extends Service implements SensorEventListener {
     private void setFound() { prefs.edit().putBoolean(foundKey(), true).apply(); }
     private void clearFound() { if (!prefs.getAll().isEmpty()) prefs.edit().clear().apply(); }
 
+    /** Secondes avant minuit (compte à rebours de la salle de crise), -1 si inconnu. */
+    long remainingSeconds() {
+        JSONObject s = snap;
+        if (s == null || !s.has("countdown_target")) return -1;
+        double now = System.currentTimeMillis() / 1000.0 + clockOffset;
+        return Math.max(0, (long) Math.floor(s.optDouble("countdown_target") - now));
+    }
+
     // ---------------------------------------------------------------- automate
 
     /** Forçage depuis l'admin : "ring", "stop" ou "" (jeu normal). */
@@ -343,7 +353,7 @@ public class WatchService extends Service implements SensorEventListener {
         if (o.equals("stop")) return "idle";
         boolean ring = o.equals("ring"); // sonne comme au début du jeu, quelle que soit la phase
         JSONArray missions = snap.optJSONArray("missions");
-        if (!ring && missions != null && missions.optBoolean(MISSION - 1)) return "done";
+        if (missions != null && missions.optBoolean(MISSION - 1)) return "done"; // la clé 1 l'emporte sur tout forçage
         if (!ring && !"ended".equals(snap.optString("phase"))) { clearFound(); return "idle"; } // nouvelle partie
         if (onWrist) { setFound(); return "morse"; }
         return isFound() ? "silent" : "ringing";
@@ -352,27 +362,54 @@ public class WatchService extends Service implements SensorEventListener {
     private boolean active(String next) {
         if (forced != null && !forced.equals("auto")) return true;
         if (snap == null || override().equals("stop")) return false;
-        return (override().equals("ring") || "ended".equals(snap.optString("phase"))) && !"done".equals(next);
+        // Après la clé 1 aussi : le joueur doit garder la montre au poignet jusqu'à minuit.
+        return override().equals("ring") || "ended".equals(snap.optString("phase")) || "done".equals(next);
     }
 
     void update() {
         String next = compute();
         if (active(next)) startHrm(); else stopHrm();
         next = compute(); // les capteurs ont pu changer l'état
+        updateVibration(next);
         if (next.equals(state)) return;
         log("état : " + state + " -> " + next);
         state = next;
         if (state.equals("ringing")) startRing(); else stopRing();
-        if (state.equals("morse")) startMorse();
-        else if (!state.equals("ringing")) stopVibration();
         boolean playing = state.equals("ringing") || state.equals("morse");
-        if (playing) { if (!screenLock.isHeld()) screenLock.acquire(); wakeScreen(); }
+        if (playing || state.equals("done")) wakeScreen();
+        if (playing) { if (!screenLock.isHeld()) screenLock.acquire(); }
         else if (screenLock.isHeld()) screenLock.release();
         sendStatus();
     }
 
+    /** Le capteur a répondu (ou 5 s sont passées) : évite une fausse alerte au démarrage. */
+    private boolean wristKnown() {
+        return offBody != null || (hrmRunning && System.currentTimeMillis() - hrmStartedAt > 5000);
+    }
+
+    private static final long[] ALERT_TIMINGS = {0, 700, 700};
+    private String vibration = "none";
+
+    /** Sonnerie, morse, ou alerte « agent non détecté » (clé 1 récupérée mais montre retirée). */
+    private void updateVibration(String next) {
+        String mode = next.equals("ringing") ? "ring" : next.equals("morse") ? "morse"
+                : next.equals("done") && !onWrist && wristKnown() ? "alert" : "none";
+        if (mode.equals(vibration)) return;
+        log("vibration : " + vibration + " -> " + mode);
+        vibration = mode;
+        switch (mode) {
+            case "ring": vibrateRing(); break;
+            case "morse": startMorse(); break;
+            case "alert": play(ALERT_TIMINGS); break;
+            default: stopVibration();
+        }
+        if (mode.equals("alert")) { if (!screenLock.isHeld()) screenLock.acquire(); }
+        if ("done".equals(state)) sendStatus(); // au poignet ou non, pour l'admin
+    }
+
     /** Fait apparaître l'écran du jeu (la montre est cachée, écran éteint). */
     private void wakeScreen() {
+        MainActivity.relock(this); // le jeu reprend la main sur un kiosque laissé ouvert
         Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { startActivity(i); } catch (Exception e) { log("écran : " + e); }
     }
@@ -380,6 +417,7 @@ public class WatchService extends Service implements SensorEventListener {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (hrmRunning) checkWrist();
+            if ("done".equals(state)) updateVibration(state);
             Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (b != null) {
                 int level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
@@ -436,7 +474,9 @@ public class WatchService extends Service implements SensorEventListener {
                         try {
                             JSONObject msg = new JSONObject(text);
                             if (!"state".equals(msg.optString("type"))) return;
-                            main.post(() -> { snap = msg; update(); });
+                            double offset = msg.optDouble("server_time", System.currentTimeMillis() / 1000.0)
+                                    - System.currentTimeMillis() / 1000.0;
+                            main.post(() -> { snap = msg; clockOffset = offset; update(); });
                         } catch (Exception e) { /* pas du JSON */ }
                     }
                 });

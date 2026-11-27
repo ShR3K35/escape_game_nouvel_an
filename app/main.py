@@ -272,6 +272,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not 1 <= number <= MISSIONS:
             raise HTTPException(404, "Mission inconnue")
         game.missions[number - 1] = done
+        if number == 1 and done:
+            watch_override["value"] = None  # la clé de la montre récupérée : fin de tout forçage
         game.save()
         log.info("mission %d -> %s (%s)", number, "récupérée" if done else "en attente", source)
         await broadcast()

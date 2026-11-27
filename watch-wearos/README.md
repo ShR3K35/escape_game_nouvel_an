@@ -11,14 +11,16 @@ de certificat pour les montres.
 | Salle de crise affichée (fin de l'intro) | « TRANSMISSION INTERROMPUE / agent non détecté » | **sonne** (volume alarme max) et vibre, jusqu'à ce qu'on la porte |
 | Au poignet | morse cyan, « TRANSMISSION EN COURS » | vibre **SOUS CANAPE** en morse, en boucle (19 s + 3 s de pause) |
 | Retirée | « TRANSMISSION INTERROMPUE / agent non détecté » | se tait ; remise au poignet, le morse reprend (elle ne resonne pas) |
-| Clé USB de la mission 1 branchée sur le Pi | « TRANSMISSION TERMINÉE » | s'arrête définitivement |
+| Clé USB de la mission 1 branchée sur le Pi, montre portée | cocarde tricolore plein écran, compte à rebours jusqu'à minuit | plus de vibration |
+| Clé 1 récupérée, montre retirée | cocarde, « AGENT NON DÉTECTÉ » à la place du compte à rebours | vibre en continu jusqu'à ce qu'on la remette |
 | « ↺ Revenir au direct BFM » dans l'admin | | nouvelle partie : elle resonnera à la prochaine salle de crise |
 
 L'admin (carte « Montre ») affiche la connexion, l'état, le poignet et la batterie. Elle a aussi deux boutons :
 - **🔔 Faire sonner** fait sonner la montre quelle que soit la phase ; au poignet, elle passe au morse.
 - **🔕 Arrêter** la rend muette.
 
-Le forçage dure jusqu'au prochain changement de phase.
+Le forçage dure jusqu'au prochain changement de phase. La clé 1 l'emporte sur tout forçage, et la récupérer
+l'annule.
 
 « Au poignet » vient du capteur Samsung « porté / retiré » (lecteur optique sous la montre). Le pouls sert de
 secours.
@@ -29,8 +31,12 @@ L'appli remplace l'écran d'accueil : elle s'affiche au démarrage, et le bouton
 et le balayage ne la ferment pas.
 
 - **Sortir** : appuie **5 fois rapidement sur le bouton du haut**, puis tape le code **1664**. Tu retrouves le
-  cadran normal jusqu'à ce que l'appli soit rouverte depuis son icône, ou jusqu'au redémarrage.
+  cadran normal pendant 15 minutes, ou jusqu'à ce que le jeu ait besoin de l'écran (sonnerie, morse, clé 1), ou
+  jusqu'au redémarrage.
+- L'appli repasse seule au premier plan quand le jeu en a besoin : `--install` lui accorde pour cela la
+  permission de s'afficher par-dessus les autres applis.
 - **Rendre le cadran pour de bon** : `./build.sh --restore-home`. Pour revenir au kiosque : `./build.sh --install`.
+- **Désinstaller** : `./build.sh --restore-home` puis `adb -s <montre> uninstall fr.nouvelan2027.montre`.
 - Le kiosque n'est pas total : l'appui long sur le bouton du bas (menu d'extinction) reste possible. Wear OS ne
   permet pas de le bloquer sur une montre liée à un compte Google.
 

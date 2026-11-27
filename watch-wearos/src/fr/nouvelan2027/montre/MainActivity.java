@@ -21,8 +21,8 @@ import android.widget.TextView;
 
 /**
  * Écran du jeu, en kiosque : l'appli remplace l'écran d'accueil de la montre.
- * Sortie : 5 appuis rapides sur le bouton du haut, puis le code 1664 → retour au cadran normal
- * jusqu'à la prochaine ouverture de l'appli (icône) ou au prochain redémarrage.
+ * Sortie : 5 appuis rapides sur le bouton du haut, puis le code 1664 → retour au cadran normal pendant 15 min,
+ * jusqu'à ce que le jeu ait besoin de l'écran (sonnerie, morse, fin), ou jusqu'au prochain redémarrage.
  */
 public class MainActivity extends Activity {
     static final String CODE = "1664";
@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     private TextView message;
     private View dot;
     private FrameLayout keypad;
+    private LinearLayout column;
+    private CocardeView cocarde;
     private TextView entered;
     private final StringBuilder code = new StringBuilder();
     private final long[] backPresses = new long[EXIT_PRESSES];
@@ -82,7 +84,7 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
-        LinearLayout column = new LinearLayout(this);
+        column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
         walrus = new ImageView(this);
@@ -99,6 +101,9 @@ public class MainActivity extends Activity {
         ml.topMargin = 3 * px;
         column.addView(message, ml);
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        cocarde = new CocardeView(this);
+        cocarde.setVisibility(View.GONE);
+        root.addView(cocarde, new FrameLayout.LayoutParams(-1, -1));
 
         dot = new View(this);
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(2 * px, 2 * px, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -117,6 +122,10 @@ public class MainActivity extends Activity {
         d.setColor(connected ? 0xFF1E5E2A : 0xFF6A1A1A);
         dot.setBackground(d);
 
+        boolean done = state.equals("done");
+        cocarde.setVisibility(done ? View.VISIBLE : View.GONE);
+        column.setVisibility(done ? View.GONE : View.VISIBLE);
+        dot.setVisibility(done ? View.GONE : View.VISIBLE);
         String key = state + connected;
         if (key.equals(shown)) return;
         shown = key;
@@ -172,7 +181,8 @@ public class MainActivity extends Activity {
             WatchService s = WatchService.instance;
             String state = currentState();
             render(state, s != null && s.connected);
-            boolean playing = state.equals("ringing") || state.equals("morse");
+            if (s != null && state.equals("done")) cocarde.setRemaining(s.remainingSeconds(), !s.onWrist);
+            boolean playing = state.equals("ringing") || state.equals("morse") || state.equals("done");
             if (playing) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             handler.postDelayed(this, 500);
@@ -280,12 +290,17 @@ public class MainActivity extends Activity {
         entered.setText(sb.toString().trim());
     }
 
-    private boolean isUnlocked() { return prefs.getBoolean("unlocked", false); }
+    static final long UNLOCK_MS = 15 * 60 * 1000; // le kiosque se referme tout seul après 15 min
 
-    private void setUnlocked(boolean v) { prefs.edit().putBoolean("unlocked", v).apply(); }
+    private boolean isUnlocked() {
+        long at = prefs.getLong("unlocked_at", 0);
+        return at > 0 && System.currentTimeMillis() - at < UNLOCK_MS;
+    }
+
+    private void setUnlocked(boolean v) { prefs.edit().putLong("unlocked_at", v ? System.currentTimeMillis() : 0).apply(); }
 
     static void relock(android.content.Context c) {
-        c.getSharedPreferences("kiosque", MODE_PRIVATE).edit().putBoolean("unlocked", false).apply();
+        c.getSharedPreferences("kiosque", MODE_PRIVATE).edit().putLong("unlocked_at", 0).apply();
     }
 
     private void openSystemHome() {

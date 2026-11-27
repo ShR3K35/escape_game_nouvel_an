@@ -50,6 +50,7 @@ if [ "${1:-}" = "--install" ]; then
   case "$ADB" in *.exe) APK="$(wslpath -w "$APK")" ;; esac
   "$ADB" -s "$WATCH" install -r "$APK"
   "$ADB" -s "$WATCH" shell pm grant "$PKG" android.permission.BODY_SENSORS
+  "$ADB" -s "$WATCH" shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow   # repasser au premier plan depuis le service
   "$ADB" -s "$WATCH" shell dumpsys deviceidle whitelist +"$PKG" >/dev/null   # pas de mise en veille réseau
   # Kiosque : l'appli devient l'écran d'accueil (retour au cadran : ./build.sh --restore-home)
   "$ADB" -s "$WATCH" shell cmd package set-home-activity "$PKG/.MainActivity"

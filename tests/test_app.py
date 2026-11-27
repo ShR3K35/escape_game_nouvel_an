@@ -109,5 +109,7 @@ def test_force_watch(client):
     assert client.post("/api/nouvelan/watch/ring").json()["watch"]["override"] == "ring"
     assert client.post("/api/nouvelan/watch/stop").json()["watch"]["override"] == "stop"
     assert client.post("/api/nouvelan/watch/bidon").status_code == 404
+    client.post("/api/nouvelan/watch/ring")
+    assert client.post("/api/nouvelan/missions/1", json={"done": True}).json()["watch"]["override"] is None
     # Un changement de phase rend la montre au jeu normal.
     assert client.post("/api/nouvelan/crise").json()["watch"]["override"] is None
