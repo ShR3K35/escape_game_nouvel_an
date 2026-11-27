@@ -39,6 +39,7 @@ rsync -a compose.yml .env.example "$PI:$DIR/"
 rsync -a --info=progress2 media/ "$PI:$DIR/media/"
 rsync -a --delete static/ "$PI:$DIR/static/"
 rsync -a --delete --exclude __pycache__ app/ "$PI:$DIR/app/"
+rsync -a scripts/usb-watcher.py scripts/nouvelan-usb.service "$PI:$DIR/scripts/"
 
 say "Configuration et démarrage"
 ssh "$PI" DIR="$DIR" bash -s <<'REMOTE'
@@ -52,6 +53,12 @@ if [[ ! -f .env ]]; then
   chmod 600 .env
   echo ".env créé (mot de passe admin = celui de Noël)"
 fi
+# Surveillant des clés USB (hors Docker, en root) : copié dans /opt pour ne pas exécuter en root un fichier modifiable par alex
+sudo install -D -m 755 -o root -g root scripts/usb-watcher.py /opt/nouvelan/usb-watcher.py
+sudo install -m 644 scripts/nouvelan-usb.service /etc/systemd/system/nouvelan-usb.service
+sudo systemctl daemon-reload
+sudo systemctl enable nouvelan-usb >/dev/null 2>&1
+sudo systemctl restart nouvelan-usb
 docker compose up -d --remove-orphans
 # Code et pages sont montés en volume : sans redémarrage, uvicorn garderait l'ancien code.
 docker compose restart app

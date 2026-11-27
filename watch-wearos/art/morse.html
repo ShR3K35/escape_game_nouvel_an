@@ -1,0 +1,37 @@
+<!doctype html><html><head><style>html,body{margin:0;background:#000}</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 240 240">
+ <defs>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+   <feGaussianBlur stdDeviation="2.2" result="b"/>
+   <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+ </defs>
+ <g fill="none" stroke="#5be7ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+  <circle cx="120" cy="120" r="112" stroke-width="1.2" stroke-dasharray="2 6" opacity=".7"/>
+  <!-- corps -->
+  <path d="M62 196 C52 150 70 118 86 104 M178 196 C188 150 170 118 154 104"/>
+  <path d="M50 200 Q120 214 190 200"/>
+  <!-- nageoires -->
+  <path d="M70 168 C58 182 46 190 38 196 C52 198 66 196 76 190"/>
+  <path d="M170 168 C182 182 194 190 202 196 C188 198 174 196 164 190"/>
+  <!-- tête -->
+  <path d="M84 108 C70 70 92 38 120 38 C148 38 170 70 156 108"/>
+  <!-- yeux -->
+  <circle cx="102" cy="70" r="3.2" fill="#5be7ff"/>
+  <circle cx="138" cy="70" r="3.2" fill="#5be7ff"/>
+  <!-- museau -->
+  <path d="M120 84 C108 80 88 84 86 100 C84 116 104 122 120 112 C136 122 156 116 154 100 C152 84 132 80 120 84 Z"/>
+  <ellipse cx="120" cy="88" rx="7" ry="4.5" fill="#5be7ff"/>
+  <!-- points des moustaches -->
+  <g fill="#5be7ff" stroke="none">
+   <circle cx="98" cy="96" r="1.6"/><circle cx="106" cy="102" r="1.6"/><circle cx="96" cy="106" r="1.6"/><circle cx="104" cy="110" r="1.6"/>
+   <circle cx="142" cy="96" r="1.6"/><circle cx="134" cy="102" r="1.6"/><circle cx="144" cy="106" r="1.6"/><circle cx="136" cy="110" r="1.6"/>
+  </g>
+  <!-- moustaches -->
+  <path d="M86 98 L64 92 M86 104 L62 104 M87 110 L66 116"/>
+  <path d="M154 98 L176 92 M154 104 L178 104 M153 110 L174 116"/>
+  <!-- défenses -->
+  <path d="M108 117 C106 140 108 160 113 172 C116 160 117 140 115 119"/>
+  <path d="M132 117 C134 140 132 160 127 172 C124 160 123 140 125 119"/>
+ </g>
+</svg></body></html>

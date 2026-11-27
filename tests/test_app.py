@@ -80,3 +80,34 @@ def test_ticker(client):
     r = client.put("/api/nouvelan/ticker", json={"messages": ["  AFP   Alerte   rouge ", "", "Reuters  Test"]})
     assert r.json()["ticker"] == ["AFP  Alerte rouge", "Reuters  Test"]
     assert client.put("/api/nouvelan/ticker", json={"messages": ["x" * 301]}).status_code == 422
+
+
+def test_watch_status(client):
+    with client.websocket_connect("/api/nouvelan/ws?role=admin") as admin:
+        assert admin.receive_json()["watch"]["connected"] is False
+        with client.websocket_connect("/api/nouvelan/ws?role=watch") as watch:
+            watch.receive_json()
+            assert admin.receive_json()["watch"]["connected"] is True
+            watch.send_text("ping")
+            watch.send_text('{"type":"watch","state":"bidon"}')
+            watch.send_text('{"type":"watch","state":"morse","on_wrist":true,"battery":72}')
+            w = admin.receive_json()["watch"]
+            assert (w["state"], w["on_wrist"], w["battery"]) == ("morse", True, 72)
+            assert watch.receive_json()["watch"]["state"] == "morse"
+
+
+def test_usb_key(client, monkeypatch):
+    assert client.post("/api/nouvelan/usb/1").status_code == 403  # client distant
+    monkeypatch.setattr("app.main.LOCAL_HOSTS", {"testclient"})
+    assert client.post("/api/nouvelan/usb/1").json()["missions"] == [True, False, False, False]
+    assert client.post("/api/nouvelan/usb/5").status_code == 404
+
+
+def test_force_watch(client):
+    assert client.post("/api/nouvelan/watch/ring").status_code == 401
+    login(client)
+    assert client.post("/api/nouvelan/watch/ring").json()["watch"]["override"] == "ring"
+    assert client.post("/api/nouvelan/watch/stop").json()["watch"]["override"] == "stop"
+    assert client.post("/api/nouvelan/watch/bidon").status_code == 404
+    # Un changement de phase rend la montre au jeu normal.
+    assert client.post("/api/nouvelan/crise").json()["watch"]["override"] is None

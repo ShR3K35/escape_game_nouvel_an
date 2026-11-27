@@ -82,6 +82,21 @@
     <section class="card">
       <h2>Missions (écran TV6)</h2>
       <div id="missions"></div>
+      <p class="muted">Une clé portant le fichier <code>nouvelan-mission.txt</code> se coche toute seule dès qu'elle est branchée sur le Pi.</p>
+    </section>
+
+    <section class="card">
+      <h2>Montre « sous canapé » (mission 1)</h2>
+      <div class="row"><span>Connexion</span><span id="watch-conn" class="pill">…</span></div>
+      <div class="row"><span>État</span><span id="watch-state" class="pill">…</span></div>
+      <div class="row"><span>Au poignet</span><span id="watch-wrist" class="pill">…</span></div>
+      <div class="row"><span>Batterie</span><span id="watch-battery" class="pill">…</span></div>
+      <div class="row"><span>Forçage</span><span id="watch-override" class="pill">…</span></div>
+      <div class="row" style="gap:8px">
+        <button id="watch-ring" class="secondary" type="button">🔔 Faire sonner</button>
+        <button id="watch-stop" class="secondary" type="button">🔕 Arrêter</button>
+      </div>
+      <p class="muted">Le forçage dure jusqu'au prochain changement de phase (intro, salle de crise, direct BFM).</p>
     </section>
 
     <section class="card">

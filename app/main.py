@@ -45,6 +45,9 @@ DEFAULT_TICKER = [
     "LE MONDE  Le mystérieux « Protocole Révolution » évoqué par plusieurs sources sécuritaires",
 ]
 PARIS = ZoneInfo("Europe/Paris")
+WATCH_STATES = ("idle", "ringing", "morse", "silent", "done")
+# Seul le surveillant USB, qui tourne sur le Pi lui-même (réseau « host »), peut signaler une clé branchée.
+LOCAL_HOSTS = {"127.0.0.1", "::1"}
 
 
 def normalize_ticker(message: str) -> str:
@@ -146,6 +149,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     limiter = LoginRateLimiter(s.login_max_attempts, s.login_window_seconds)
     game = Game(s.data_dir)
     sockets: dict[WebSocket, str] = {}
+    watch = {"state": None, "on_wrist": False, "battery": None, "seen_at": None}
+    # Forçage depuis l'admin : None (jeu normal), "ring" (sonne comme au début du jeu) ou "stop" (muette).
+    # Levé au prochain changement de phase.
+    watch_override: dict[str, str | None] = {"value": None}
 
     def intro_available() -> bool:
         return (s.media_dir / "videos" / s.intro_video).is_file()
@@ -164,6 +171,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "bfm_ready": relay.ready,
             "bfm_error": relay.last_error,
             "tv_count": sum(1 for r in sockets.values() if r == "tv"),
+            "watch": {**watch, "connected": any(r == "watch" for r in sockets.values()),
+                      "override": watch_override["value"]},
             "missions": game.missions,
             "ticker": game.ticker,
             "countdown_target": countdown_target(time.time(), s.countdown_target),
@@ -182,6 +191,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     async def apply_phase(phase: str) -> None:
         game.phase = phase
+        watch_override["value"] = None
         game.intro_started_at = time.time() if phase == "intro" else (game.intro_started_at if phase == "ended" else None)
         game.save()
         # Le relais BFM tourne en permanence : le retour au direct est ainsi immédiat
@@ -258,15 +268,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await apply_phase("bfm")
         return snapshot()
 
-    @app.post("/api/nouvelan/missions/{number}", dependencies=[Depends(require_admin)])
-    async def set_mission(number: int, body: MissionBody):
+    async def mark_mission(number: int, done: bool, source: str) -> dict:
         if not 1 <= number <= MISSIONS:
             raise HTTPException(404, "Mission inconnue")
-        game.missions[number - 1] = body.done
+        game.missions[number - 1] = done
         game.save()
-        log.info("mission %d -> %s", number, "récupérée" if body.done else "en attente")
+        log.info("mission %d -> %s (%s)", number, "récupérée" if done else "en attente", source)
         await broadcast()
         return snapshot()
+
+    @app.post("/api/nouvelan/missions/{number}", dependencies=[Depends(require_admin)])
+    async def set_mission(number: int, body: MissionBody):
+        return await mark_mission(number, body.done, "admin")
+
+    @app.post("/api/nouvelan/watch/{command}", dependencies=[Depends(require_admin)])
+    async def force_watch(command: str):
+        if command not in ("ring", "stop", "auto"):
+            raise HTTPException(404, "Commande inconnue")
+        watch_override["value"] = None if command == "auto" else command
+        log.info("montre forcée : %s", command)
+        await broadcast()
+        return snapshot()
+
+    @app.post("/api/nouvelan/usb/{number}")
+    async def usb_plugged(number: int, request: Request):
+        """Appelé par scripts/usb-watcher.py quand une clé portant nouvelan-mission.txt est branchée sur le Pi."""
+        if (request.client.host if request.client else "") not in LOCAL_HOSTS:
+            raise HTTPException(403, "Réservé au Raspberry Pi")
+        return await mark_mission(number, True, "clé USB")
 
     @app.put("/api/nouvelan/ticker", dependencies=[Depends(require_admin)])
     async def set_ticker(body: TickerBody):
@@ -294,14 +323,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await apply_phase("ended")
         return {"ok": True}
 
+    async def watch_status(text: str) -> None:
+        try:
+            msg = json.loads(text)
+        except ValueError:
+            return
+        if msg.get("type") != "watch" or msg.get("state") not in WATCH_STATES:
+            return
+        battery = msg.get("battery")
+        new = {"state": msg["state"], "on_wrist": bool(msg.get("on_wrist")),
+               "battery": int(battery) if isinstance(battery, (int, float)) else None}
+        changed = any(watch[k] != v for k, v in new.items())
+        if changed and watch["state"] != new["state"]:
+            log.info("montre : %s%s", new["state"], " (au poignet)" if new["on_wrist"] else "")
+        watch.update(new, seen_at=time.time())
+        if changed:
+            await broadcast()
+
     @app.websocket("/api/nouvelan/ws")
     async def ws(websocket: WebSocket):
         await websocket.accept()
-        sockets[websocket] = "tv" if websocket.query_params.get("role") == "tv" else "other"
+        role = websocket.query_params.get("role")
+        sockets[websocket] = role if role in ("tv", "watch") else "other"
         await broadcast()
         try:
             while True:
-                await websocket.receive_text()  # pings du client
+                text = await websocket.receive_text()  # pings du client, ou statut de la montre
+                if sockets[websocket] == "watch" and text.startswith("{"):
+                    await watch_status(text)
         except WebSocketDisconnect:
             pass
         finally:

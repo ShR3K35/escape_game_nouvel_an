@@ -18,6 +18,7 @@ function render() {
   $("back").disabled = state.phase === "bfm";
   $("crise").disabled = state.phase === "ended";
   renderMissions();
+  renderWatch();
   if (!tickerDirty) renderTicker(state.ticker || []);
 }
 
@@ -82,6 +83,22 @@ function renderMissions() {
 
 // ------------------------------------------------------------ bandeau défilant
 // Chaque message est stocké « SOURCE  texte » (deux espaces) ; l'admin l'édite en deux champs.
+function renderWatch() {
+  const w = state.watch || {};
+  pill($("watch-conn"), w.connected ? "Connectée" : "Déconnectée", w.connected ? "ok" : "bad");
+  const states = { idle: ["En attente", "muted"], ringing: ["🔔 Sonne", "warn"], morse: ["〰 Morse", "ok"],
+                   silent: ["Retirée, muette", "warn"], done: ["Terminée", "ok"] };
+  const [label, cls] = states[w.state] || ["—", "bad"];
+  pill($("watch-state"), label, cls);
+  pill($("watch-wrist"), w.on_wrist ? "Oui (pouls)" : "Non", w.on_wrist ? "ok" : "warn");
+  const b = w.battery;
+  pill($("watch-battery"), b == null ? "—" : b + " %", b == null ? "bad" : b < 20 ? "bad" : b < 40 ? "warn" : "ok");
+  const o = { ring: ["Sonnerie forcée", "warn"], stop: ["Arrêtée par l'admin", "warn"] }[w.override] || ["Aucun (jeu normal)", "muted"];
+  pill($("watch-override"), ...o);
+  $("watch-ring").disabled = w.override === "ring";
+  $("watch-stop").disabled = w.override === "stop";
+}
+
 let tickerDirty = false;
 function tickerStatus(text) { $("ticker-status").textContent = text; }
 function markDirty() { tickerDirty = true; tickerStatus("Modifications non enregistrées"); }
@@ -137,6 +154,8 @@ $("ticker-save").addEventListener("click", async () => {
 });
 
 $("crise").addEventListener("click", () => action("/api/nouvelan/crise", $("crise")));
+$("watch-ring").addEventListener("click", () => action("/api/nouvelan/watch/ring", $("watch-ring")));
+$("watch-stop").addEventListener("click", () => action("/api/nouvelan/watch/stop", $("watch-stop")));
 $("logout").addEventListener("click", async () => { await api("/api/nouvelan/auth/logout").catch(() => {}); showLogin(); });
 
 function connect() {

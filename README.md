@@ -37,6 +37,20 @@ Répétition à une autre heure : `COUNTDOWN_TARGET` dans `~/nouvelan/.env`, pui
 
 L'état est conservé dans `data/state.json` : si la TV recharge la page pendant l'introduction, la vidéo reprend au bon endroit.
 
+## Clés USB des missions
+
+Chaque clé (FAT32) porte à sa racine un fichier `nouvelan-mission.txt` contenant son numéro (`1` à `4`).
+Branchée sur le Pi, elle est lue par `scripts/usb-watcher.py` (service systemd `nouvelan-usb`, hors Docker,
+installé par `deploy-pi.sh`) qui coche la mission : TV6 et l'admin se mettent à jour, la montre s'arrête pour la
+mission 1. Débrancher la clé ne décoche rien ; la case de l'admin reste utilisable à la main.
+Logs : `journalctl -u nouvelan-usb -f`.
+
+## Montre « sous canapé » (`watch-wearos/`)
+
+Galaxy Watch SM-R800 flashée sous Wear OS : elle sonne à l'affichage de la salle de crise, vibre « SOUS CANAPE »
+en morse une fois au poignet et s'arrête quand la clé de la mission 1 est branchée. Appli en kiosque ; l'admin
+peut forcer la sonnerie ou l'arrêter. Installation et sortie du kiosque : `watch-wearos/README.md`.
+
 ## Direct BFM (Freebox)
 
 ffmpeg (dans le conteneur) lit le flux RTSP de la Freebox
